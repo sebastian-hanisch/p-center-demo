@@ -26,7 +26,7 @@ def min_cover(d, r, integer=True):
     n = len(d)
     a = _cover_matrix(d, r)
     if integer:
-        res = milp(np.ones(n), constraints=LinearConstraint(a, np.ones(n), np.inf), integrality=np.ones(n), bounds=Bounds(0, 1))
+        res = milp(np.ones(n), constraints=LinearConstraint(a, np.ones(n), np.inf), integrality=np.ones(n), bounds=Bounds(0, 1), options={"mip_rel_gap": 0.0})
         if res.status != 0:
             raise RuntimeError("Überdeckung nicht lösbar: " + str(res.message))
         return int(round(res.fun)), tuple(int(i) for i in np.flatnonzero(res.x > 0.5))
