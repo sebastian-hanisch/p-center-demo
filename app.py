@@ -328,7 +328,7 @@ st.markdown(
     """
 | Annahme | Was passiert, wenn sie verletzt ist - und wer ansetzt |
 |---|---|
-| **Mittelpunkte sind Punkte der Menge** | Sind Mittelpunkte frei wählbar (kontinuierliches p-Center), sind Radien kleiner und die Garantie 2 gilt in anderer Form; für p = 1 zeigt die Demo den kleinsten umschließenden Kreis, für größere p ist es nicht gebaut. |
+| **Mittelpunkte sind Punkte der Menge** | Sind Mittelpunkte frei wählbar (kontinuierliches p-Center), kann der beste Radius kleiner sein; die Garantie 2 des Farthest-first-Verfahrens gilt auch gegenüber diesem Optimum (ihr Beweis braucht nur die Dreiecksungleichung). Für p = 1 zeigt die Demo den kleinsten umschließenden Kreis, für größere p ist das freie Problem nicht gebaut. |
 | **Keine Kapazität, keine Gewichte** | Mit Nachfragen (gewichtetes p-Center) und Kapazitäten ist das Problem schwerer; die Kapazität behandelt das Stück „kapazitierte Standortplanung“ mit der Lagrange-Relaxation für die Summe. |
 | **Luftlinie, ganzzahlige Abstände** | Abstände sind auf Zehntel abgerundet (damit alle Radien ganze Zahlen sind und Vergleiche exakt); Straßennetze und Fahrzeiten sind nicht gebaut. |
 | **Ein Mittelpunkt fällt nie aus** | Mit Verfügbarkeit (Notdienste, Hypercube-Modell) ändert sich die Standortwahl, siehe die Rettungsdienst-Demo. |

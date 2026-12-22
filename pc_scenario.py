@@ -1,5 +1,5 @@
 """Szenario: p-Center (Minimax-Standortplanung): p Punkte einer Karte werden zu Mittelpunkten, jeder Punkt geht zum nächsten Mittelpunkt, gesucht ist die Auswahl mit dem kleinsten größten Abstand
-(dem Radius). Standorte sind die Punkte selbst (Vertex-p-Center) - nur dafür gilt die Garantie 2 des Farthest-first-Verfahrens.
+(dem Radius). Standorte sind die Punkte selbst (Vertex-p-Center).
 
 Alles ist ganzzahlig und läuft über einen eigenen Zufallsgenerator (SplitMix64 auf Python-Ints, Kopie aus `ufl_scenario.py`) statt über `numpy.random`: numpy garantiert keine über Versionen stabilen
 Zufallsströme, die CI installiert aber wöchentlich die neueste Version. Abstände sind ganzzahlig (Zehntel-Einheiten), also sind alle Radien ganze Zahlen und Vergleiche exakt: Voreinstellungen, Seeds und
