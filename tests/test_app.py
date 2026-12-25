@@ -42,6 +42,18 @@ def _texts(at):
     return [e.value for e in list(at.success) + list(at.warning) + list(at.info) + list(at.error)]
 
 
+def test_rounding_case_reports_more_than_twice_the_optimum():
+    """Abgerundete Abstände: Farthest-first kann eine Zehnteleinheit über dem Doppelten enden; die App darf dann nicht "genau das Doppelte" melden."""
+    def setup(at):
+        _apply(at, dict(net="uniform", points=15, p=1, start=7, seed=15445, outlier=False))
+
+    at = _run(setup)
+    assert _metric(at, "Optimalradius") == ["62,3"]
+    texts = _texts(at)
+    assert any("124,7" in t and "mehr als das Doppelte" in t for t in texts), texts
+    assert not any("genau das Doppelte" in t for t in texts), texts
+
+
 def test_default_renders_without_exception():
     at = _run()
     assert _metric(at, "Optimalradius") == ["28,4"] and _metric(at, "Radius nach diesem Schritt") == ["42,6"] and _step_slider(at).value == 5 and _step_slider(at).max == 5

@@ -4,6 +4,8 @@
 Alle Radien und Summen sind ganze Zahlen (Zehntel-Einheiten) und auf allen Plattformen dieselben; angezeigt werden sie durch 10 geteilt. Nur die Überdeckungs-LP ist ein Gleitkommawert; sie wird als
 ganzzahliger LP-Radius (kleinster Radius mit zulässiger LP) gezählt. Nie gezählt wird, welche der gleich guten Auswahlen der MILP-Löser liefert."""
 
+import statistics
+
 import pytest
 
 import pc_algorithms as al
@@ -155,3 +157,23 @@ def test_help_texts_have_content():
 def test_the_map_units_are_tenths():
     """Angezeigte Zahlen sind die ganzzahligen Radien durch 10: 284 wird 28,4."""
     assert _a("🗺️ Standardnetz")["radius"] / 10 == PCT(28.4)
+
+
+def test_outlier_is_a_center_and_the_effect_depends_on_p_and_position():
+    """README, Ausreißer: ferner Punkt selbst Mittelpunkt (Radius wie ohne ihn mit p-1); je p größer oder kleiner als bei der Summe; Lage (250, 250)."""
+    nets = [sc.generate(50, "uniform", s) for s in C.SERIES_SEEDS]
+    for inst in nets:
+        assert ex.exact_radius(sc.with_outlier(inst, C.OUTLIER_POSITION).d, 4) == ex.exact_radius(inst.d, 3)
+
+    def factors(p, position):
+        radius, median = [], []
+        for inst in nets:
+            out = sc.with_outlier(inst, position)
+            radius.append(ex.exact_radius(out.d, p) / ex.exact_radius(inst.d, p))
+            median.append(ex.solve_pmedian(out.d, p)[0] / ex.solve_pmedian(inst.d, p)[0])
+        return round(statistics.fmean(radius), 3), round(statistics.fmean(median), 3)
+
+    assert factors(1, C.OUTLIER_POSITION) == (1.594, 1.075)
+    assert factors(6, C.OUTLIER_POSITION) == (1.074, 1.134)
+    assert factors(8, C.OUTLIER_POSITION) == (1.106, 1.106)
+    assert factors(4, (250, 250)) == (1.251, 1.213)

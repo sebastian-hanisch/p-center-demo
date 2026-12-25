@@ -2,7 +2,7 @@
 
 Farthest-first: mit einem beliebigen Startpunkt beginnen, dann jeweils den Punkt zum Mittelpunkt machen, der von allen bisherigen Mittelpunkten am weitesten entfernt ist (Gleichstand: kleinster Index).
 Garantie: liegt der weiteste Punkt nach k Mittelpunkten bei Abstand r, sind die k + 1 Mittelpunkte paarweise mindestens r auseinander - zwei davon müssten im Optimum denselben Mittelpunkt teilen, also ist
-der Optimalradius mindestens r / 2. Nach p Mittelpunkten ist der Radius damit höchstens doppelt so groß wie das Optimum.
+der Optimalradius mindestens r / 2. Nach p Mittelpunkten ist der Radius damit höchstens doppelt so groß wie das Optimum (bei genauen Abständen; die abgerundeten Zehntel-Abstände erlauben eine Einheit mehr).
 
 Swap-Lokalsuche: jeweils den besten Tausch eines Mittelpunkts gegen einen anderen Punkt ausführen; bewertet wird lexikografisch (Radius, Summe der Abstände zum nächsten Mittelpunkt), Gleichstand: kleinster
 Index. Ohne den zweiten Schlüssel (`tie="none"`) bleibt die Suche auf den Plateaus stehen, auf denen viele Tausche den Radius nicht ändern.

@@ -85,7 +85,7 @@ st.markdown(
     """
 Bisher war das Ziel der Standortwahl eine **Summe** (Fixkosten plus Wege). Beim **p-Center-Problem** zählt nur der **Weiteste**: von $n$ Punkten werden $p$ zu Mittelpunkten, jeder Punkt geht zum nächsten, und gesucht ist die Auswahl,
 bei der der **größte Abstand** möglichst klein ist („niemand ist weiter als $r$ entfernt“, wie bei Notdiensten oder Filialen mit Erreichbarkeitsgarantie). Das genaue Optimum ist in dieser Demo-Größe schnell zu berechnen (Binärsuche über den Radius mit einer Überdeckungsrechnung mit einem MILP; allgemein ist p-Center NP-schwer, bei großen Netzen wird das exakte Rechnen aufwendig);
-das klassische einfache Verfahren, **Farthest-first** (Gonzalez), hat eine **Garantie**: nie mehr als das Doppelte des Optimums. Die Demo zeigt, was von dieser Garantie in der Praxis übrig bleibt, wie stark der **Startpunkt** wirkt,
+das klassische einfache Verfahren, **Farthest-first** (Gonzalez), hat eine **Garantie**: bei genauen Abständen nie mehr als das Doppelte des Optimums (die Demo rundet die Abstände auf Zehntel ab, dadurch sind höchstens 0,1 mehr möglich). Die Demo zeigt, was von dieser Garantie in der Praxis übrig bleibt, wie stark der **Startpunkt** wirkt,
 wie die **Swap-Lokalsuche** nachbessert und was der **Preis der Fairness** gegenüber der Summen-Lösung (p-Median) ist.
 """
 )
@@ -94,7 +94,7 @@ wie die **Swap-Lokalsuche** nachbessert und was der **Preis der Fairness** gegen
 with st.expander("💬 In einfachen Worten"):
     st.markdown(
         """
-Ein Landkreis will Rettungswachen so aufstellen, dass niemand zu weit von der nächsten Wache entfernt wohnt. Bewertet wird nur das Dorf, das am weitesten von seiner Wache entfernt liegt, nicht die Summe aller Wege. Eine einfache Regel setzt die nächste Wache immer in das Dorf mit der längsten Anfahrt und hat dafür ein Versprechen: Sie wird nie mehr als doppelt so schlecht wie das Beste. Die Demo zeigt, wie viel von diesem Versprechen in der Praxis übrig bleibt, wie stark der erste Standort das Ergebnis lenkt, was das Tauschen von Wachen bringt und was der Schutz des Weitesten an Gesamtstrecke kostet.
+Ein Landkreis will Rettungswachen so aufstellen, dass niemand zu weit von der nächsten Wache entfernt wohnt. Bewertet wird nur das Dorf, das am weitesten von seiner Wache entfernt liegt, nicht die Summe aller Wege. Eine einfache Regel setzt die nächste Wache immer in das Dorf mit der längsten Anfahrt und hat dafür ein Versprechen: Bei echter Luftlinie ist ihr Ergebnis nie mehr als doppelt so schlecht wie das Beste. Die Demo zeigt, wie viel von diesem Versprechen in der Praxis übrig bleibt, wie stark der erste Standort das Ergebnis lenkt, was das Tauschen von Wachen bringt und was der Schutz des Weitesten an Gesamtstrecke kostet.
 
 [Ausführlich und verständlich erklärt, mit Fachteil](https://sebastianhanisch.net/p-center-erklaert.html)
         """
@@ -109,7 +109,7 @@ with st.expander("So funktioniert das p-Center-Problem", expanded=True):
     st.markdown(
         r"""
 1. **Modell:** $n$ Punkte, Abstände $d_{ij}$; wähle $p$ Punkte als Mittelpunkte $S$, sodass der **Radius** $\max_j\min_{i\in S}d_{ij}$ minimal ist. Die Mittelpunkte sind hier Punkte der Menge (Vertex-p-Center).
-2. **Farthest-first:** Startpunkt wählen, dann immer den Punkt zum Mittelpunkt machen, der von allen bisherigen am weitesten entfernt ist. **Garantie:** nach $p$ Schritten sind $p+1$ Punkte paarweise mindestens $r$ voneinander entfernt (der weiteste Punkt und die $p$ Mittelpunkte); zwei davon müssen im Optimum denselben Mittelpunkt haben, also ist der Optimalradius mindestens $r/2$.
+2. **Farthest-first:** Startpunkt wählen, dann immer den Punkt zum Mittelpunkt machen, der von allen bisherigen am weitesten entfernt ist. **Garantie:** nach $p$ Schritten sind $p+1$ Punkte paarweise mindestens $r$ voneinander entfernt (der weiteste Punkt und die $p$ Mittelpunkte); zwei davon müssen im Optimum denselben Mittelpunkt haben, also ist der Optimalradius mindestens $r/2$ (bei genauen Abständen; die abgerundeten erlauben 0,1 Spielraum).
 3. **Exakt:** der Optimalradius ist einer der Abstände. Für einen Radius $r$ fragt man, wie viele Mittelpunkte man mindestens braucht, damit jeder Punkt höchstens $r$ von einem entfernt ist (Überdeckungsproblem); reichen $p$, ist $r$ zulässig. Eine Binärsuche über die sortierten Abstände findet den kleinsten.
 4. **Swap-Lokalsuche:** einen Mittelpunkt gegen einen anderen Punkt tauschen, solange (Radius, Summe) lexikografisch sinkt. Ohne den zweiten Schlüssel bleibt sie auf Plateaus stehen, auf denen viele Tausche den Radius nicht ändern.
         """
@@ -221,7 +221,7 @@ def _render(k):
             st.plotly_chart(build_radius_curve(far.radii, opt, current=k, height=380), width="stretch", key=f"far_curve_{k}")
         m1, m2 = st.columns(2)
         m1.metric("Radius nach diesem Schritt", _d(far.radii[k - 1]))
-        m2.metric("Verhältnis zum Optimum von p", _f(_q(far.radii[k - 1], opt), 2), help="Radius geteilt durch den Optimalradius für p Mittelpunkte. Garantiert ist nach p Schritten höchstens 2.")
+        m2.metric("Verhältnis zum Optimum von p", _f(_q(far.radii[k - 1], opt), 2), help="Radius geteilt durch den Optimalradius für p Mittelpunkte. Garantiert ist nach p Schritten bei genauen Abständen höchstens 2 (mit den auf Zehntel abgerundeten höchstens 0,1 mehr im Radius).")
 
 
 if auto_play:
@@ -231,7 +231,9 @@ if auto_play:
 else:
     _render(step)
 ratio = _q(far.radius, opt)
-if ratio >= 1.999:
+if far.radius > 2 * opt:
+    st.info(f"Farthest-first ab Punkt {far.first + 1} endet bei {_d(far.radius)}, das ist {_d(far.radius - 2 * opt)} mehr als das Doppelte des Optimums ({_d(opt)}). Die Garantie 2 gilt für die genauen Abstände; die Demo rechnet mit auf Zehntel abgerundeten.")
+elif far.radius == 2 * opt:
     st.warning(f"⚠️ Farthest-first ab Punkt {far.first + 1} endet bei {_d(far.radius)}: **genau das Doppelte** des Optimums ({_d(opt)}). Die Garantie ist erreicht, nicht übertroffen.")
 elif far.radius == opt:
     st.success(f"✅ Farthest-first ab Punkt {far.first + 1} trifft das Optimum ({_d(opt)}).")
@@ -308,7 +310,7 @@ if st.session_state.get("outlier_on"):
     with st.spinner("Rechne 20 Netze mit und ohne Ausreißer..."):
         ot = _outlier(params)
     st.table({"Größe": ["Optimalradius", "p-Median-Kosten"], "Faktor (Mittel)": [_f(ot["radius"], 2), _f(ot["median"], 2)], "kleinster / größter Faktor": [f"{_f(ot['radius_min'], 2)} / {_f(ot['radius_max'], 2)}", f"{_f(ot['median_min'], 2)} / {_f(ot['median_max'], 2)}"]})
-    st.caption("Man erwartet, dass das Maximum viel empfindlicher auf einen Ausreißer reagiert als die Summe. Gemessen: der Radius steigt stärker, weil der Ausreißer ihn direkt bestimmt; der Unterschied ist da, aber keine Größenordnung.")
+    st.caption("Man erwartet, dass das Maximum viel empfindlicher auf einen Ausreißer reagiert als die Summe. Gemessen für gleichverteilte Netze mit 50 Punkten: bei p = 1 bis 5 steigt der Radius im Mittel stärker, bei p = 6 und 7 die p-Median-Kosten, bei p = 8 beide gleich. Ab p = 2 ist der ferne Punkt in diesen Netzen selbst ein Mittelpunkt: für die übrigen Punkte bleibt einer weniger.")
 
 st.subheader("🔬 Muss der Mittelpunkt ein Punkt sein?")
 st.caption("Für p = 1: Radius des besten Punkts als Mittelpunkt gegen den kleinsten umschließenden Kreis (Mittelpunkt frei, 40 feste Netze).")
@@ -328,11 +330,11 @@ st.markdown(
     """
 | Annahme | Was passiert, wenn sie verletzt ist - und wer ansetzt |
 |---|---|
-| **Mittelpunkte sind Punkte der Menge** | Sind Mittelpunkte frei wählbar (kontinuierliches p-Center), kann der beste Radius kleiner sein; die Garantie 2 des Farthest-first-Verfahrens gilt auch gegenüber diesem Optimum (ihr Beweis braucht nur die Dreiecksungleichung). Für p = 1 zeigt die Demo den kleinsten umschließenden Kreis, für größere p ist das freie Problem nicht gebaut. |
-| **Keine Kapazität, keine Gewichte** | Mit Nachfragen (gewichtetes p-Center) und Kapazitäten ist das Problem schwerer; die Kapazität behandelt das Stück „kapazitierte Standortplanung“ mit der Lagrange-Relaxation für die Summe. |
+| **Mittelpunkte sind Punkte der Menge** | Sind Mittelpunkte frei wählbar (kontinuierliches p-Center), kann der beste Radius kleiner sein; die Garantie 2 des Farthest-first-Verfahrens gilt auch gegenüber diesem Optimum (ihr Beweis braucht nur die Dreiecksungleichung der genauen Abstände). Für p = 1 zeigt die Demo den kleinsten umschließenden Kreis, für größere p ist das freie Problem nicht gebaut. |
+| **Keine Kapazität, keine Gewichte** | Nachfragen (gewichtetes p-Center) und Kapazitäten sind eigene Varianten, die hier nicht gebaut sind; die Kapazität behandelt das Stück „kapazitierte Standortplanung“ mit der Lagrange-Relaxation für die Summe. |
 | **Luftlinie, ganzzahlige Abstände** | Abstände sind auf Zehntel abgerundet (damit alle Radien ganze Zahlen sind und Vergleiche exakt); Straßennetze und Fahrzeiten sind nicht gebaut. |
-| **Ein Mittelpunkt fällt nie aus** | Mit Verfügbarkeit (Notdienste, Hypercube-Modell) ändert sich die Standortwahl, siehe die Rettungsdienst-Demo. |
-| **Exakter Löser** | Das Überdeckungs-MILP löst bei den Reglergrenzen der Demo in Sekundenbruchteilen; größere Netze brauchen spezialisierte Verfahren (Dominierende-Menge-Reduktionen). |
+| **Ein Mittelpunkt fällt nie aus** | Mit Verfügbarkeit (Notdienste) kann sich die Standortwahl ändern, siehe die Rettungsdienst-Demo. |
+| **Exakter Löser** | Das Überdeckungs-MILP löst bei den Reglergrenzen der Demo in Sekundenbruchteilen; für deutlich größere Netze ist das nicht gemessen. |
 | **Erzeugte Netze** | Gleichverteilte oder geclusterte Punkte, keine Fremddaten; die Lehrnetze sind Konstruktionen. |
 """
 )
@@ -366,13 +368,13 @@ with st.expander("📐 Mathematische Formulierung"):
 $$k(r)=\min\Big\{\sum_iy_i:\ \sum_{i\in N_r(j)}y_i\ge1\ \forall j,\ y\in\{0,1\}^V\Big\}.$$
 $k(r)$ fällt mit wachsendem $r$, und $r^*=\min\{r:k(r)\le p\}$ ist einer der Abstände: Binärsuche über die sortierten Abstände. Ersetzt man $y\in\{0,1\}$ durch $y\in[0,1]$, ergibt sich die LP-Untergrenze des Radius.
 
-**Farthest-first (Gonzalez 1985).** $S_1=\{s\}$, $S_{k+1}=S_k\cup\{\arg\max_jd(j,S_k)\}$. Ist $r_p=r(S_p)$ und $j$ der weiteste Punkt, dann sind $S_p\cup\{j\}$ ($p+1$ Punkte) paarweise mindestens $r_p$ voneinander entfernt. Im Optimum teilen sich zwei davon einen Mittelpunkt, also $2r^*\ge r_p$. Unter $P\ne NP$ ist keine bessere Näherung als $2$ möglich (Hsu und Nemhauser 1979).
+**Farthest-first (Gonzalez 1985, zitiert nach Williamson und Shmoys, Abschnitt 2.2).** $S_1=\{s\}$, $S_{k+1}=S_k\cup\{\arg\max_jd(j,S_k)\}$. Ist $r_p=r(S_p)$ und $j$ der weiteste Punkt, dann sind $S_p\cup\{j\}$ ($p+1$ Punkte) paarweise mindestens $r_p$ voneinander entfernt. Im Optimum teilen sich zwei davon einen Mittelpunkt, also $r_p\le 2r^*$, wenn die Abstände die Dreiecksungleichung erfüllen. Die auf Zehntel abgerundeten Abstände der Demo tun das nur bis auf eine Zehnteleinheit, hier gilt $r_p\le 2r^*+0{,}1$. Für beliebige Metriken ist unter $P\ne NP$ keine bessere Näherung als $2$ möglich (Williamson und Shmoys, Satz 2.4, nach Hsu und Nemhauser); für Punkte in der Ebene wie hier folgt das aus diesem Satz nicht. Für Punkte im $\mathbb{R}^d$ nennt Har-Peled (Clustering Motion, nach Feder und Greene) NP-Schwere der Näherung bis zum Faktor $1{,}822$.
 
 **Swap-Lokalsuche.** Nachbarschaft: einen Mittelpunkt gegen einen Nichtmittelpunkt tauschen; bewertet wird $(r(S),\sum_jd(j,S))$ lexikografisch, Gleichstand: kleinster Index.
 
 **p-Median** zum Vergleich: $\min_S\sum_j\min_{i\in S}d_{ij}$. Der Preis der Fairness ist $r(S_{\text{Median}})/r^*$ und $\text{Summe}(S_{\text{Center}})/\text{Summe}^*$.
 
-**Kleinster umschließender Kreis** (kontinuierliches 1-Center): Mittelpunkt und Radius aus zwei oder drei Punkten des Randes (Welzl 1991).
+**Kleinster umschließender Kreis** (kontinuierliches 1-Center): Mittelpunkt und Radius aus zwei oder drei Punkten des Randes.
 
 Implementiert in `pc_scenario.py` (Netze, Lehrnetze, Zufallsgenerator), `pc_algorithms.py` (Farthest-first, Swap), `pc_exact.py` (Binärsuche und Überdeckung, LP, p-Median, HiGHS), `pc_circle.py` (Kreis), `pc_evaluation.py` (Vergleiche, Reihen, Verteilungen).
         """
